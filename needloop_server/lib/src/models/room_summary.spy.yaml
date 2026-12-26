@@ -1,0 +1,15 @@
+### Snapshot summary delivered when a host ends a room.
+class: RoomSummary
+fields:
+  ### Final room state (`status == ended`, `endedAt` populated).
+  room: Room
+  ### Total participants who joined the room.
+  participantCount: int
+  ### Total help requests posted during the session.
+  totalRequests: int
+  ### Requests left in `open` state when the room ended.
+  openRequests: int
+  ### Requests left in `claimed` state when the room ended.
+  claimedRequests: int
+  ### Requests completed (`resolved`) during the session.
+  resolvedRequests: int

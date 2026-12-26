@@ -1,0 +1,5 @@
+### Urgency level for a help request.
+enum: HelpRequestUrgency
+values:
+  - normal
+  - urgent

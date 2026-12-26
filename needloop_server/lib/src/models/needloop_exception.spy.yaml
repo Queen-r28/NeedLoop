@@ -1,0 +1,7 @@
+### Structured, client-safe exception thrown by needloop endpoints.
+exception: NeedloopException
+fields:
+  ### Human-readable explanation suitable for display.
+  message: String
+  ### Stable machine-readable error code.
+  code: String

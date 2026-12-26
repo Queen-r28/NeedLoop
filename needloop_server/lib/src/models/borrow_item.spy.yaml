@@ -1,0 +1,43 @@
+### Persistent record of an item lent between users with cost-based return tracking.
+###
+### Items costing strictly more than 5 rupees (`costRupees > 5`) require return.
+class: BorrowItem
+table: borrow_item
+fields:
+  ### Authenticated user ID of the product owner.
+  ownerUserId: UuidValue
+  ### Display name snapshot of the owner.
+  ownerName: String
+  ### Friend's display name who borrowed the item.
+  borrowerName: String
+  ### Optional authenticated user ID of the friend, matched by email when known.
+  borrowerUserId: UuidValue?
+  ### Optional lowercase email of the friend so it appears in their activity log.
+  borrowerEmail: String?
+  ### Short name of the borrowed item (e.g., "Pilot Pen", "USB-C Charger").
+  itemName: String
+  ### Cost entered by the owner in Indian Rupees (INR).
+  costRupees: double
+  ### Computed server-side: `true` when `costRupees > 5`.
+  requiresReturn: bool
+  ### Current state: `borrowed`, `returned`, or `kept` (when cost <= 5).
+  status: BorrowStatus, default=borrowed
+  ### Optional note (color, condition, or context).
+  notes: String?
+  ### Optional link to the room where this item was lent.
+  roomId: int?, relation(parent=room, onDelete=SetNull)
+  ### UTC timestamp when the item was borrowed.
+  borrowedAt: DateTime, default=now
+  ### UTC timestamp when the owner marked the item returned.
+  returnedAt: DateTime?
+  ### UTC timestamp of the latest update.
+  updatedAt: DateTime, default=now
+indexes:
+  borrow_item_owner_idx:
+    fields: ownerUserId, borrowedAt
+  borrow_item_borrower_user_idx:
+    fields: borrowerUserId
+  borrow_item_borrower_email_idx:
+    fields: borrowerEmail
+  borrow_item_room_idx:
+    fields: roomId

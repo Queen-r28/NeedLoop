@@ -1,0 +1,9 @@
+### Returned once when a user creates or joins a room.
+class: JoinResult
+fields:
+  ### The created or joined room.
+  room: Room
+  ### The caller's participant record (token omitted by serverOnly scope).
+  participant: Participant
+  ### Opaque caller-specific session token used for subsequent authorized calls.
+  sessionToken: String

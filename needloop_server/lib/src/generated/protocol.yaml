@@ -1,0 +1,35 @@
+emailIdp:
+  - startOtpLogin:
+  - verifyOtpLoginCode:
+  - finishOtpLogin:
+  - finishOtpRegistration:
+  - login:
+  - startRegistration:
+  - verifyRegistrationCode:
+  - finishRegistration:
+  - startPasswordReset:
+  - verifyPasswordResetCode:
+  - finishPasswordReset:
+  - hasAccount:
+jwtRefresh:
+  - refreshAccessToken:
+borrow:
+  - recordBorrow:
+  - markReturned:
+  - listMyActivity:
+  - deleteRecord:
+helpRequest:
+  - createRequest:
+  - claimRequest:
+  - resolveRequest:
+  - listRequests:
+  - watchRequests:
+room:
+  - createRoom:
+  - joinRoom:
+  - startRoom:
+  - endRoom:
+  - deleteEndedRoom:
+  - watchRoom:
+greeting:
+  - hello:

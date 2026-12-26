@@ -1,0 +1,15 @@
+### Real-time message streamed to all participants watching a room.
+class: RoomEvent
+fields:
+  ### Event kind determining which payload fields are populated.
+  type: RoomEventType
+  ### Updated room state when applicable.
+  room: Room?
+  ### Added or removed participant when applicable.
+  participant: Participant?
+  ### Newly created or updated help request when applicable.
+  helpRequest: HelpRequest?
+  ### Initial full room snapshot sent when subscribing to watchRoom.
+  snapshot: RoomSnapshot?
+  ### Final session summary included with `roomEnded` events.
+  summary: RoomSummary?

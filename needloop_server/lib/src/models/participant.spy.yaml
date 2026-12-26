@@ -1,0 +1,17 @@
+### An anonymous participant inside a room.
+class: Participant
+table: participant
+fields:
+  ### Foreign key to the room this participant joined.
+  roomId: int, relation(parent=room, onDelete=Cascade)
+  ### Display nickname chosen when creating or joining.
+  nickname: String
+  ### Server-only opaque token authorizing actions by this participant.
+  token: String?, scope=serverOnly
+  ### Whether this participant is the room host.
+  isHost: bool, default=false
+  ### UTC timestamp when the participant joined.
+  joinedAt: DateTime, default=now
+indexes:
+  participant_room_id_idx:
+    fields: roomId

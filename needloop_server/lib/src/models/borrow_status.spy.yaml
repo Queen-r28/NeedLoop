@@ -1,0 +1,6 @@
+### Lifecycle state for a borrowed item.
+enum: BorrowStatus
+values:
+  - borrowed
+  - returned
+  - kept

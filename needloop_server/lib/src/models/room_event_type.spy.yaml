@@ -1,0 +1,10 @@
+### Event types emitted over the room real-time stream.
+enum: RoomEventType
+values:
+  - snapshot
+  - roomUpdated
+  - participantJoined
+  - participantLeft
+  - helpRequestCreated
+  - helpRequestUpdated
+  - roomEnded

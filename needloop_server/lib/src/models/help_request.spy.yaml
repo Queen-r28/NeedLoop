@@ -1,0 +1,35 @@
+### An immediate need or help request broadcast inside a room.
+class: HelpRequest
+table: help_request
+fields:
+  ### Foreign key to the room where the request was posted.
+  roomId: int, relation(parent=room, onDelete=Cascade)
+  ### Foreign key to the participant who posted the request.
+  authorId: int, relation(parent=participant, onDelete=Cascade)
+  ### Display nickname snapshot of the requester for fast board rendering.
+  authorName: String
+  ### Concise title describing what the requester needs.
+  title: String
+  ### Optional spot, table, or zone hint inside the room.
+  locationHint: String?
+  ### Optional category tag for quick scanning.
+  category: HelpRequestCategory, default=other
+  ### Urgency level (normal or urgent).
+  urgency: HelpRequestUrgency, default=normal
+  ### Current lifecycle state (defaults to open).
+  status: HelpRequestStatus, default=open
+  ### Participant who claimed this request, if any.
+  claimedByParticipantId: int?, relation(parent=participant, onDelete=SetNull)
+  ### Display nickname snapshot of the participant who claimed this request.
+  claimedByNickname: String?
+  ### UTC timestamp when the request was posted.
+  createdAt: DateTime, default=now
+  ### UTC timestamp when the request was claimed.
+  claimedAt: DateTime?
+  ### UTC timestamp when the request was resolved.
+  resolvedAt: DateTime?
+  ### UTC timestamp of the latest status or detail update.
+  updatedAt: DateTime, default=now
+indexes:
+  help_request_room_created_idx:
+    fields: roomId, createdAt

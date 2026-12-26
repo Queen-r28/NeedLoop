@@ -1,0 +1,18 @@
+### A shared physical-space room where participants coordinate immediate needs.
+class: Room
+table: room
+fields:
+  ### Unique 6-character join code (uppercase, unambiguous alphabet).
+  code: String, unique
+  ### Human-readable name for the room, event, or session.
+  title: String
+  ### Current lifecycle state: waiting, live, or ended.
+  status: RoomStatus, default=waiting
+  ### Server-only secret token proving host authority without sign-in.
+  hostToken: String?, scope=serverOnly
+  ### UTC timestamp when the room was created.
+  createdAt: DateTime, default=now
+  ### UTC timestamp when the host transitioned the room to live.
+  startedAt: DateTime?
+  ### UTC timestamp when the host ended the room.
+  endedAt: DateTime?

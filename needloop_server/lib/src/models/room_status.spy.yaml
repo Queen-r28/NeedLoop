@@ -1,0 +1,6 @@
+### Lifecycle status of a needloop room.
+enum: RoomStatus
+values:
+  - waiting
+  - live
+  - ended

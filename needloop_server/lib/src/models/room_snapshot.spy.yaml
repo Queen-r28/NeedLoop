@@ -1,0 +1,9 @@
+### Full current room state persisted in PostgreSQL, delivered on stream subscribe.
+class: RoomSnapshot
+fields:
+  ### Latest room record.
+  room: Room
+  ### Current participants ordered by join time.
+  participants: List<Participant>
+  ### Current help requests persisted for the room.
+  helpRequests: List<HelpRequest>

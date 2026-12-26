@@ -1,0 +1,8 @@
+### Optional category tag helping nearby participants spot what they can help with.
+enum: HelpRequestCategory
+values:
+  - tech
+  - supply
+  - info
+  - food
+  - other

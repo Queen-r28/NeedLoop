@@ -1,0 +1,6 @@
+### Lifecycle status of a help request posted in a room.
+enum: HelpRequestStatus
+values:
+  - open
+  - claimed
+  - resolved
