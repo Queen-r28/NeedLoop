@@ -150,11 +150,18 @@ void main() {
     final costField = find.byType(TextField).at(2);
     await tester.enterText(costField, '5');
     await tester.pump();
-    expect(find.textContaining('No return required'), findsOneWidget);
+    expect(find.textContaining('Non-returnable'), findsWidgets);
+    expect(find.text('Confirm & approve non-returnable'), findsOneWidget);
 
     await tester.enterText(costField, '20');
     await tester.pump();
     expect(find.textContaining('Return required'), findsOneWidget);
+    expect(
+      find.textContaining('activates only 5 hours after you request return'),
+      findsOneWidget,
+    );
+    expect(find.text('5 hours'), findsOneWidget);
+    expect(find.text('1 day'), findsOneWidget);
   });
 
   testWidgets(

@@ -1,6 +1,8 @@
 ### Persistent record of an item lent between users with cost-based return tracking.
 ###
 ### Items costing strictly more than 5 rupees (`costRupees > 5`) require return.
+### If unreturned past `dueAt` or marked unable to return, the exact `costRupees`
+### is automatically appended to the friend's account charge ledger.
 class: BorrowItem
 table: borrow_item
 fields:
@@ -18,9 +20,13 @@ fields:
   itemName: String
   ### Cost entered by the owner in Indian Rupees (INR).
   costRupees: double
-  ### Computed server-side: `true` when `costRupees > 5`.
+  ### Whether the owner marked the product as returnable (`false` = non-returnable).
+  isReturnable: bool, default=true
+  ### UTC timestamp when the owner confirmed and approved non-returnable status.
+  nonReturnableConfirmedAt: DateTime?
+  ### Computed server-side: `true` when the item requires return and tracking.
   requiresReturn: bool
-  ### Current state: `borrowed`, `returned`, or `kept` (when cost <= 5).
+  ### Current state: `borrowed`, `returned`, `kept` (cost <= 5), or `charged`.
   status: BorrowStatus, default=borrowed
   ### Optional note (color, condition, or context).
   notes: String?
@@ -28,8 +34,18 @@ fields:
   roomId: int?, relation(parent=room, onDelete=SetNull)
   ### UTC timestamp when the item was borrowed.
   borrowedAt: DateTime, default=now
+  ### UTC deadline after which unreturned `> ₹5` items auto-charge the friend.
+  dueAt: DateTime?
+  ### UTC timestamp when the owner requested the item back (starts 5h grace period).
+  returnRequestedAt: DateTime?
   ### UTC timestamp when the owner marked the item returned.
   returnedAt: DateTime?
+  ### Exact cost automatically charged to the friend's account (equals `costRupees`).
+  chargedAmountRupees: double?
+  ### UTC timestamp when the charge was automatically appended.
+  chargedAt: DateTime?
+  ### UTC timestamp when the owner marked the charged balance settled/paid.
+  settledAt: DateTime?
   ### UTC timestamp of the latest update.
   updatedAt: DateTime, default=now
 indexes:
@@ -41,3 +57,5 @@ indexes:
     fields: borrowerEmail
   borrow_item_room_idx:
     fields: roomId
+  borrow_item_due_idx:
+    fields: status, dueAt

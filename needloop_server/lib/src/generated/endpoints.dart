@@ -407,6 +407,26 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<int?>(),
               nullable: true,
             ),
+            'returnWindowDays': _is.ParameterDescription(
+              name: 'returnWindowDays',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'returnWindowHours': _is.ParameterDescription(
+              name: 'returnWindowHours',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+            'isReturnable': _is.ParameterDescription(
+              name: 'isReturnable',
+              type: _is.getType<bool?>(),
+              nullable: true,
+            ),
+            'nonReturnableConfirmed': _is.ParameterDescription(
+              name: 'nonReturnableConfirmed',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -421,6 +441,10 @@ class Endpoints extends _is.EndpointDispatch {
                     costRupees: params['costRupees'],
                     notes: params['notes'],
                     roomId: params['roomId'],
+                    returnWindowDays: params['returnWindowDays'],
+                    returnWindowHours: params['returnWindowHours'],
+                    isReturnable: params['isReturnable'],
+                    nonReturnableConfirmed: params['nonReturnableConfirmed'],
                   ),
         ),
         'markReturned': _is.MethodConnector(
@@ -442,6 +466,79 @@ class Endpoints extends _is.EndpointDispatch {
                     borrowItemId: params['borrowItemId'],
                   ),
         ),
+        'requestReturn': _is.MethodConnector(
+          name: 'requestReturn',
+          params: {
+            'borrowItemId': _is.ParameterDescription(
+              name: 'borrowItemId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['borrow'] as _ir54xpcz.BorrowEndpoint)
+                  .requestReturn(
+                    session,
+                    borrowItemId: params['borrowItemId'],
+                  ),
+        ),
+        'chargeUnreturnedItem': _is.MethodConnector(
+          name: 'chargeUnreturnedItem',
+          params: {
+            'borrowItemId': _is.ParameterDescription(
+              name: 'borrowItemId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'reason': _is.ParameterDescription(
+              name: 'reason',
+              type: _is.getType<String?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['borrow'] as _ir54xpcz.BorrowEndpoint)
+                  .chargeUnreturnedItem(
+                    session,
+                    borrowItemId: params['borrowItemId'],
+                    reason: params['reason'],
+                  ),
+        ),
+        'markChargeSettled': _is.MethodConnector(
+          name: 'markChargeSettled',
+          params: {
+            'borrowItemId': _is.ParameterDescription(
+              name: 'borrowItemId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['borrow'] as _ir54xpcz.BorrowEndpoint)
+                  .markChargeSettled(
+                    session,
+                    borrowItemId: params['borrowItemId'],
+                  ),
+        ),
+        'processOverdueCharges': _is.MethodConnector(
+          name: 'processOverdueCharges',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['borrow'] as _ir54xpcz.BorrowEndpoint)
+                  .processOverdueCharges(session),
+        ),
         'listMyActivity': _is.MethodConnector(
           name: 'listMyActivity',
           params: {},
@@ -451,6 +548,16 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['borrow'] as _ir54xpcz.BorrowEndpoint)
                   .listMyActivity(session),
+        ),
+        'getAccountSummary': _is.MethodConnector(
+          name: 'getAccountSummary',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['borrow'] as _ir54xpcz.BorrowEndpoint)
+                  .getAccountSummary(session),
         ),
         'deleteRecord': _is.MethodConnector(
           name: 'deleteRecord',

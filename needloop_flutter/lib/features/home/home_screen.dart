@@ -130,9 +130,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ? (ref.watch(borrowActivityProvider).valueOrNull ??
               const <BorrowItem>[])
         : const <BorrowItem>[];
+    final accountSummary = isAuthed
+        ? ref.watch(accountSummaryProvider).valueOrNull
+        : null;
     final pendingReturns = borrowItems
         .where((i) => i.status == BorrowStatus.borrowed)
         .length;
+    final dueRupees = accountSummary?.totalDueToPayRupees ?? 0;
 
     if (!_didPrefillNickname &&
         profile != null &&
@@ -168,6 +172,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   displayName: resolveUserDisplayName(profile),
                   email: profile?.email,
                   pendingReturns: pendingReturns,
+                  dueRupees: dueRupees,
                   onOpenBorrowLedger: _openBorrowLedger,
                   onSignOut: _signOut,
                 ),
@@ -747,6 +752,7 @@ class _SignedInTopBar extends StatelessWidget {
     required this.displayName,
     required this.email,
     required this.pendingReturns,
+    required this.dueRupees,
     required this.onOpenBorrowLedger,
     required this.onSignOut,
   });
@@ -754,6 +760,7 @@ class _SignedInTopBar extends StatelessWidget {
   final String displayName;
   final String? email;
   final int pendingReturns;
+  final double dueRupees;
   final VoidCallback onOpenBorrowLedger;
   final VoidCallback onSignOut;
 
@@ -860,7 +867,29 @@ class _SignedInTopBar extends StatelessWidget {
                             color: NeedloopColors.ink,
                           ),
                         ),
-                        if (pendingReturns > 0) ...[
+                        if (dueRupees > 0) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1.5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: NeedloopColors.signal,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              '${formatRupees(dueRupees)} due',
+                              style: tabularStyle(
+                                const TextStyle(
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ] else if (pendingReturns > 0) ...[
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(

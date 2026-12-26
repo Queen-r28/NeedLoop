@@ -16,7 +16,12 @@ jwtRefresh:
 borrow:
   - recordBorrow:
   - markReturned:
+  - requestReturn:
+  - chargeUnreturnedItem:
+  - markChargeSettled:
+  - processOverdueCharges:
   - listMyActivity:
+  - getAccountSummary:
   - deleteRecord:
 helpRequest:
   - createRequest:

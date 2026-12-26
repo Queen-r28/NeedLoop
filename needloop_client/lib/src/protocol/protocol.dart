@@ -13,11 +13,14 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:needloop_client/src/protocol/borrow_item.dart' as _ifix4yil;
 import 'package:needloop_client/src/protocol/help_request.dart' as _imj2tfpz;
+import 'package:needloop_client/src/protocol/user_account_charge.dart'
+    as _iujb5aa3;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
     as _iaic;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import 'account_summary.dart' as _ijqg2bdm;
 import 'borrow_item.dart' as _is0ktlrt;
 import 'borrow_status.dart' as _i02oesee;
 import 'greetings/greeting.dart' as _izw8z7ou;
@@ -34,6 +37,8 @@ import 'room_event_type.dart' as _ixznicrg;
 import 'room_snapshot.dart' as _idho5v64;
 import 'room_status.dart' as _ilj1at52;
 import 'room_summary.dart' as _ia6v0hy3;
+import 'user_account_charge.dart' as _itc05gxg;
+export 'account_summary.dart';
 export 'borrow_item.dart';
 export 'borrow_status.dart';
 export 'greetings/greeting.dart';
@@ -50,6 +55,7 @@ export 'room_event_type.dart';
 export 'room_snapshot.dart';
 export 'room_status.dart';
 export 'room_summary.dart';
+export 'user_account_charge.dart';
 export 'client.dart';
 
 class Protocol extends _isc.SerializationManager
@@ -65,6 +71,7 @@ class Protocol extends _isc.SerializationManager
       _isc.ProtocolDeserialization.cached(
         this,
         types: const [
+          _isc.getType<_ijqg2bdm.AccountSummary>,
           _isc.getType<_is0ktlrt.BorrowItem>,
           _isc.getType<_i02oesee.BorrowStatus>,
           _isc.getType<_izw8z7ou.Greeting>,
@@ -81,6 +88,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_idho5v64.RoomSnapshot>,
           _isc.getType<_ilj1at52.RoomStatus>,
           _isc.getType<_ia6v0hy3.RoomSummary>,
+          _isc.getType<_itc05gxg.UserAccountCharge>,
+          _isc.getType<_ijqg2bdm.AccountSummary?>,
           _isc.getType<_is0ktlrt.BorrowItem?>,
           _isc.getType<_i02oesee.BorrowStatus?>,
           _isc.getType<_izw8z7ou.Greeting?>,
@@ -97,8 +106,11 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_idho5v64.RoomSnapshot?>,
           _isc.getType<_ilj1at52.RoomStatus?>,
           _isc.getType<_ia6v0hy3.RoomSummary?>,
+          _isc.getType<_itc05gxg.UserAccountCharge?>,
+          _isc.getType<List<_itc05gxg.UserAccountCharge>>,
           _isc.getType<List<_ih83ei55.Participant>>,
           _isc.getType<List<_izljmke6.HelpRequest>>,
+          _isc.getType<List<_iujb5aa3.UserAccountCharge>>,
           _isc.getType<List<_ifix4yil.BorrowItem>>,
           _isc.getType<List<_imj2tfpz.HelpRequest>>,
         ],
@@ -107,6 +119,7 @@ class Protocol extends _isc.SerializationManager
           _iacc.Protocol.new,
         ],
         classNames: const [
+          'AccountSummary',
           'BorrowItem',
           'BorrowStatus',
           'Greeting',
@@ -123,6 +136,7 @@ class Protocol extends _isc.SerializationManager
           'RoomSnapshot',
           'RoomStatus',
           'RoomSummary',
+          'UserAccountCharge',
         ],
       );
 
@@ -150,6 +164,9 @@ class Protocol extends _isc.SerializationManager
       }
     }
 
+    if (t == _ijqg2bdm.AccountSummary) {
+      return _ijqg2bdm.AccountSummary.fromJson(data) as T;
+    }
     if (t == _is0ktlrt.BorrowItem) {
       return _is0ktlrt.BorrowItem.fromJson(data) as T;
     }
@@ -197,6 +214,13 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _ia6v0hy3.RoomSummary) {
       return _ia6v0hy3.RoomSummary.fromJson(data) as T;
+    }
+    if (t == _itc05gxg.UserAccountCharge) {
+      return _itc05gxg.UserAccountCharge.fromJson(data) as T;
+    }
+    if (t == _isc.getType<_ijqg2bdm.AccountSummary?>()) {
+      return (data != null ? _ijqg2bdm.AccountSummary.fromJson(data) : null)
+          as T;
     }
     if (t == _isc.getType<_is0ktlrt.BorrowItem?>()) {
       return (data != null ? _is0ktlrt.BorrowItem.fromJson(data) : null) as T;
@@ -253,6 +277,16 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_ia6v0hy3.RoomSummary?>()) {
       return (data != null ? _ia6v0hy3.RoomSummary.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_itc05gxg.UserAccountCharge?>()) {
+      return (data != null ? _itc05gxg.UserAccountCharge.fromJson(data) : null)
+          as T;
+    }
+    if (t == List<_itc05gxg.UserAccountCharge>) {
+      return (data as List)
+              .map((e) => deserialize<_itc05gxg.UserAccountCharge>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ih83ei55.Participant>) {
       return (data as List)
               .map((e) => deserialize<_ih83ei55.Participant>(e))
@@ -262,6 +296,12 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_izljmke6.HelpRequest>) {
       return (data as List)
               .map((e) => deserialize<_izljmke6.HelpRequest>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iujb5aa3.UserAccountCharge>) {
+      return (data as List)
+              .map((e) => deserialize<_iujb5aa3.UserAccountCharge>(e))
               .toList()
           as T;
     }
@@ -292,6 +332,7 @@ class Protocol extends _isc.SerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _ijqg2bdm.AccountSummary => 'AccountSummary',
       _is0ktlrt.BorrowItem => 'BorrowItem',
       _i02oesee.BorrowStatus => 'BorrowStatus',
       _izw8z7ou.Greeting => 'Greeting',
@@ -308,6 +349,7 @@ class Protocol extends _isc.SerializationManager
       _idho5v64.RoomSnapshot => 'RoomSnapshot',
       _ilj1at52.RoomStatus => 'RoomStatus',
       _ia6v0hy3.RoomSummary => 'RoomSummary',
+      _itc05gxg.UserAccountCharge => 'UserAccountCharge',
       _ => null,
     };
   }
@@ -322,6 +364,8 @@ class Protocol extends _isc.SerializationManager
     }
 
     switch (data) {
+      case _ijqg2bdm.AccountSummary():
+        return 'AccountSummary';
       case _is0ktlrt.BorrowItem():
         return 'BorrowItem';
       case _i02oesee.BorrowStatus():
@@ -354,6 +398,8 @@ class Protocol extends _isc.SerializationManager
         return 'RoomStatus';
       case _ia6v0hy3.RoomSummary():
         return 'RoomSummary';
+      case _itc05gxg.UserAccountCharge():
+        return 'UserAccountCharge';
     }
     className = _iaic.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -375,6 +421,9 @@ class Protocol extends _isc.SerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'AccountSummary') {
+      return deserialize<_ijqg2bdm.AccountSummary>(data['data']);
     }
     if (dataClassName == 'BorrowItem') {
       return deserialize<_is0ktlrt.BorrowItem>(data['data']);
@@ -423,6 +472,9 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'RoomSummary') {
       return deserialize<_ia6v0hy3.RoomSummary>(data['data']);
+    }
+    if (dataClassName == 'UserAccountCharge') {
+      return deserialize<_itc05gxg.UserAccountCharge>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iaic.Protocol().deserializeByClassName({

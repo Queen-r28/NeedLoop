@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:needloop_server/src/generated/protocol.dart';
+import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
 
 import 'test_tools/serverpod_test_tools.dart';
@@ -306,6 +307,8 @@ void main() {
           itemName: 'Ballpoint Pen',
           borrowerName: 'Aarav',
           costRupees: 5.0,
+          returnWindowDays: 7,
+          nonReturnableConfirmed: false,
         );
         expect(cheapPen.requiresReturn, isFalse);
         expect(cheapPen.status, BorrowStatus.kept);
@@ -316,6 +319,8 @@ void main() {
           itemName: 'Sticky Notes',
           borrowerName: 'Aarav',
           costRupees: 5.01,
+          returnWindowDays: 7,
+          nonReturnableConfirmed: false,
         );
         expect(borderline.requiresReturn, isTrue);
         expect(borderline.status, BorrowStatus.borrowed);
@@ -326,6 +331,8 @@ void main() {
           borrowerName: 'Riya',
           costRupees: 25.0,
           notes: 'Blue ink',
+          returnWindowDays: 7,
+          nonReturnableConfirmed: false,
         );
         expect(gelPen.requiresReturn, isTrue);
         expect(gelPen.status, BorrowStatus.borrowed);
@@ -365,6 +372,8 @@ void main() {
             itemName: 'Invalid Item',
             borrowerName: 'Riya',
             costRupees: -10,
+            returnWindowDays: 7,
+            nonReturnableConfirmed: false,
           ),
           throwsA(
             isA<NeedloopException>().having(
@@ -381,6 +390,209 @@ void main() {
           borrowItemId: cheapPen.id!,
         );
         expect(deleted, isTrue);
+
+        // <= ₹5 item cannot be charged
+        final cheapAgain = await endpoints.borrow.recordBorrow(
+          owner,
+          itemName: 'Pencil',
+          borrowerName: 'Kiran',
+          costRupees: 5.0,
+          returnWindowDays: 7,
+          nonReturnableConfirmed: false,
+        );
+        await expectLater(
+          endpoints.borrow.chargeUnreturnedItem(
+            owner,
+            borrowItemId: cheapAgain.id!,
+          ),
+          throwsA(
+            isA<NeedloopException>().having(
+              (e) => e.code,
+              'code',
+              'not_chargeable',
+            ),
+          ),
+        );
+
+        // Charging before return request + 5h grace period OR time limit fails
+        await expectLater(
+          endpoints.borrow.chargeUnreturnedItem(
+            owner,
+            borrowItemId: borderline.id!,
+          ),
+          throwsA(
+            isA<NeedloopException>().having(
+              (e) => e.code,
+              'code',
+              'payment_not_active',
+            ),
+          ),
+        );
+
+        // Owner requests return -> still locked during the 5-hour grace period!
+        final requested = await endpoints.borrow.requestReturn(
+          owner,
+          borrowItemId: borderline.id!,
+        );
+        expect(requested.returnRequestedAt, isNotNull);
+        await expectLater(
+          endpoints.borrow.chargeUnreturnedItem(
+            owner,
+            borrowItemId: borderline.id!,
+          ),
+          throwsA(
+            isA<NeedloopException>().having(
+              (e) => e.code,
+              'code',
+              'payment_not_active',
+            ),
+          ),
+        );
+
+        // Non-owner cannot request return
+        await expectLater(
+          endpoints.borrow.requestReturn(friend, borrowItemId: borderline.id!),
+          throwsA(
+            isA<NeedloopException>().having((e) => e.code, 'code', 'forbidden'),
+          ),
+        );
+
+        // Simulate 5h1m elapsed since return request -> payment option activates!
+        final session = sessionBuilder.build();
+        await BorrowItem.db.updateRow(
+          session,
+          requested.copyWith(
+            returnRequestedAt: DateTime.now().toUtc().subtract(
+              const Duration(hours: 5, minutes: 1),
+            ),
+          ),
+        );
+
+        final charge1 = await endpoints.borrow.chargeUnreturnedItem(
+          owner,
+          borrowItemId: borderline.id!,
+        );
+        expect(charge1.amountRupees, 5.01);
+        expect(charge1.isSettled, isFalse);
+
+        // Non-owner cannot settle or charge
+        await expectLater(
+          endpoints.borrow.markChargeSettled(
+            friend,
+            borrowItemId: borderline.id!,
+          ),
+          throwsA(
+            isA<NeedloopException>().having((e) => e.code, 'code', 'forbidden'),
+          ),
+        );
+
+        // Calling chargeUnreturnedItem twice never double-charges
+        final chargeRepeat = await endpoints.borrow.chargeUnreturnedItem(
+          owner,
+          borrowItemId: borderline.id!,
+        );
+        expect(chargeRepeat.id, charge1.id);
+
+        // Automatic overdue sweep charges exact product cost to friend's account
+        final overdueItem = await BorrowItem.db.insertRow(
+          session,
+          BorrowItem(
+            ownerUserId: UuidValue.fromString(hostUserId),
+            ownerName: 'Maya',
+            borrowerName: 'Dev',
+            borrowerUserId: UuidValue.fromString(guestUserId),
+            itemName: 'Scientific Calculator',
+            costRupees: 450.0,
+            requiresReturn: true,
+            status: BorrowStatus.borrowed,
+            borrowedAt: DateTime.now().toUtc().subtract(
+              const Duration(days: 10),
+            ),
+            dueAt: DateTime.now().toUtc().subtract(const Duration(days: 2)),
+            updatedAt: DateTime.now().toUtc(),
+          ),
+        );
+
+        // Calling getAccountSummary as friend automatically sweeps overdue item
+        // and appends exact ₹450 to friend's due balance!
+        final friendSummary = await endpoints.borrow.getAccountSummary(friend);
+        expect(friendSummary.totalDueToPayRupees, 450.0);
+        expect(
+          friendSummary.charges.any(
+            (c) =>
+                c.borrowItemId == overdueItem.id &&
+                c.amountRupees == 450.0 &&
+                !c.isSettled,
+          ),
+          isTrue,
+        );
+
+        // Owner sees ₹455.01 owed (₹5.01 + ₹450.00)
+        final ownerSummaryBefore = await endpoints.borrow.getAccountSummary(
+          owner,
+        );
+        expect(ownerSummaryBefore.totalOwedToMeRupees, 455.01);
+
+        // Owner marks ₹450 charge paid -> friend's balance drops to ₹0!
+        final settled = await endpoints.borrow.markChargeSettled(
+          owner,
+          borrowItemId: overdueItem.id!,
+        );
+        expect(settled.isSettled, isTrue);
+
+        final friendSummaryAfter = await endpoints.borrow.getAccountSummary(
+          friend,
+        );
+        expect(friendSummaryAfter.totalDueToPayRupees, 0.0);
+
+        // Explicitly non-returnable item requires confirmation & approval
+        await expectLater(
+          endpoints.borrow.recordBorrow(
+            owner,
+            itemName: 'Sticker Pack',
+            borrowerName: 'Kiran',
+            costRupees: 40.0,
+            returnWindowDays: 7,
+            isReturnable: false,
+            nonReturnableConfirmed: false,
+          ),
+          throwsA(
+            isA<NeedloopException>().having(
+              (e) => e.code,
+              'code',
+              'confirmation_required',
+            ),
+          ),
+        );
+
+        final approvedNonReturnable = await endpoints.borrow.recordBorrow(
+          owner,
+          itemName: 'Sticker Pack',
+          borrowerName: 'Kiran',
+          costRupees: 40.0,
+          returnWindowDays: 7,
+          isReturnable: false,
+          nonReturnableConfirmed: true,
+        );
+        expect(approvedNonReturnable.isReturnable, isFalse);
+        expect(approvedNonReturnable.nonReturnableConfirmedAt, isNotNull);
+        expect(approvedNonReturnable.dueAt, isNull);
+        expect(approvedNonReturnable.status, BorrowStatus.kept);
+
+        // Returnable item activates time limit & money request even at ₹5
+        final explicitReturnable = await endpoints.borrow.recordBorrow(
+          owner,
+          itemName: 'Clip',
+          borrowerName: 'Kiran',
+          costRupees: 5.0,
+          returnWindowDays: 7,
+          returnWindowHours: 12,
+          isReturnable: true,
+          nonReturnableConfirmed: false,
+        );
+        expect(explicitReturnable.isReturnable, isTrue);
+        expect(explicitReturnable.dueAt, isNotNull);
+        expect(explicitReturnable.status, BorrowStatus.borrowed);
       },
     );
   });

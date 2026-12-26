@@ -13,12 +13,15 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:needloop_server/src/generated/borrow_item.dart' as _icd69t2l;
 import 'package:needloop_server/src/generated/help_request.dart' as _id3xrpy7;
+import 'package:needloop_server/src/generated/user_account_charge.dart'
+    as _i7e9wd3w;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
+import 'account_summary.dart' as _ijqg2bdm;
 import 'borrow_item.dart' as _is0ktlrt;
 import 'borrow_status.dart' as _i02oesee;
 import 'greetings/greeting.dart' as _izw8z7ou;
@@ -35,6 +38,8 @@ import 'room_event_type.dart' as _ixznicrg;
 import 'room_snapshot.dart' as _idho5v64;
 import 'room_status.dart' as _ilj1at52;
 import 'room_summary.dart' as _ia6v0hy3;
+import 'user_account_charge.dart' as _itc05gxg;
+export 'account_summary.dart';
 export 'borrow_item.dart';
 export 'borrow_status.dart';
 export 'greetings/greeting.dart';
@@ -51,6 +56,7 @@ export 'room_event_type.dart';
 export 'room_snapshot.dart';
 export 'room_status.dart';
 export 'room_summary.dart';
+export 'user_account_charge.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
     implements _is.DatabaseProtocolDeserializationProvider {
@@ -65,6 +71,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
+          _is.getType<_ijqg2bdm.AccountSummary>,
           _is.getType<_is0ktlrt.BorrowItem>,
           _is.getType<_i02oesee.BorrowStatus>,
           _is.getType<_izw8z7ou.Greeting>,
@@ -81,6 +88,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_idho5v64.RoomSnapshot>,
           _is.getType<_ilj1at52.RoomStatus>,
           _is.getType<_ia6v0hy3.RoomSummary>,
+          _is.getType<_itc05gxg.UserAccountCharge>,
+          _is.getType<_ijqg2bdm.AccountSummary?>,
           _is.getType<_is0ktlrt.BorrowItem?>,
           _is.getType<_i02oesee.BorrowStatus?>,
           _is.getType<_izw8z7ou.Greeting?>,
@@ -97,8 +106,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_idho5v64.RoomSnapshot?>,
           _is.getType<_ilj1at52.RoomStatus?>,
           _is.getType<_ia6v0hy3.RoomSummary?>,
+          _is.getType<_itc05gxg.UserAccountCharge?>,
+          _is.getType<List<_itc05gxg.UserAccountCharge>>,
           _is.getType<List<_ih83ei55.Participant>>,
           _is.getType<List<_izljmke6.HelpRequest>>,
+          _is.getType<List<_i7e9wd3w.UserAccountCharge>>,
           _is.getType<List<_icd69t2l.BorrowItem>>,
           _is.getType<List<_id3xrpy7.HelpRequest>>,
         ],
@@ -108,6 +120,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _isp.Protocol.new,
         ],
         classNames: const [
+          'AccountSummary',
           'BorrowItem',
           'BorrowStatus',
           'Greeting',
@@ -124,6 +137,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'RoomSnapshot',
           'RoomStatus',
           'RoomSummary',
+          'UserAccountCharge',
         ],
       );
 
@@ -191,6 +205,19 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'double',
         ),
         _isp.ColumnDefinition(
+          name: 'isReturnable',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'true',
+        ),
+        _isp.ColumnDefinition(
+          name: 'nonReturnableConfirmedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
           name: 'requiresReturn',
           columnType: _isp.ColumnType.boolean,
           isNullable: false,
@@ -223,7 +250,37 @@ class Protocol extends _is.DatabaseSerializationManager
           columnDefault: 'now',
         ),
         _isp.ColumnDefinition(
+          name: 'dueAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'returnRequestedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
           name: 'returnedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'chargedAmountRupees',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: true,
+          dartType: 'double?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'chargedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'settledAt',
           columnType: _isp.ColumnType.timestampWithoutTimeZone,
           isNullable: true,
           dartType: 'DateTime?',
@@ -299,6 +356,23 @@ class Protocol extends _is.DatabaseSerializationManager
             _isp.IndexElementDefinition(
               type: _isp.IndexElementDefinitionType.column,
               definition: 'roomId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'borrow_item_due_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'status',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'dueAt',
             ),
           ],
           type: 'btree',
@@ -615,6 +689,162 @@ class Protocol extends _is.DatabaseSerializationManager
       ],
       managed: true,
     ),
+    _isp.TableDefinition(
+      name: 'user_account_charge',
+      dartName: 'UserAccountCharge',
+      schema: 'public',
+      module: 'needloop',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'borrowItemId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'debtorUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: true,
+          dartType: 'UuidValue?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'debtorEmail',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'debtorName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'ownerUserId',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'ownerName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'itemName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'amountRupees',
+          columnType: _isp.ColumnType.doublePrecision,
+          isNullable: false,
+          dartType: 'double',
+        ),
+        _isp.ColumnDefinition(
+          name: 'reason',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'isSettled',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+        _isp.ColumnDefinition(
+          name: 'settledAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'user_account_charge_fk_0',
+          columns: ['borrowItemId'],
+          referenceTable: 'borrow_item',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'charge_borrow_item_unique_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'borrowItemId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'charge_debtor_user_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'debtorUserId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'charge_debtor_email_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'debtorEmail',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+        _isp.IndexDefinition(
+          indexName: 'charge_owner_user_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'ownerUserId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
   ];
 
   static String? getClassNameFromObjectJson(dynamic data) =>
@@ -641,6 +871,9 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
+    if (t == _ijqg2bdm.AccountSummary) {
+      return _ijqg2bdm.AccountSummary.fromJson(data) as T;
+    }
     if (t == _is0ktlrt.BorrowItem) {
       return _is0ktlrt.BorrowItem.fromJson(data) as T;
     }
@@ -688,6 +921,13 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _ia6v0hy3.RoomSummary) {
       return _ia6v0hy3.RoomSummary.fromJson(data) as T;
+    }
+    if (t == _itc05gxg.UserAccountCharge) {
+      return _itc05gxg.UserAccountCharge.fromJson(data) as T;
+    }
+    if (t == _is.getType<_ijqg2bdm.AccountSummary?>()) {
+      return (data != null ? _ijqg2bdm.AccountSummary.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_is0ktlrt.BorrowItem?>()) {
       return (data != null ? _is0ktlrt.BorrowItem.fromJson(data) : null) as T;
@@ -744,6 +984,16 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_ia6v0hy3.RoomSummary?>()) {
       return (data != null ? _ia6v0hy3.RoomSummary.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_itc05gxg.UserAccountCharge?>()) {
+      return (data != null ? _itc05gxg.UserAccountCharge.fromJson(data) : null)
+          as T;
+    }
+    if (t == List<_itc05gxg.UserAccountCharge>) {
+      return (data as List)
+              .map((e) => deserialize<_itc05gxg.UserAccountCharge>(e))
+              .toList()
+          as T;
+    }
     if (t == List<_ih83ei55.Participant>) {
       return (data as List)
               .map((e) => deserialize<_ih83ei55.Participant>(e))
@@ -753,6 +1003,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_izljmke6.HelpRequest>) {
       return (data as List)
               .map((e) => deserialize<_izljmke6.HelpRequest>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i7e9wd3w.UserAccountCharge>) {
+      return (data as List)
+              .map((e) => deserialize<_i7e9wd3w.UserAccountCharge>(e))
               .toList()
           as T;
     }
@@ -783,6 +1039,7 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
+      _ijqg2bdm.AccountSummary => 'AccountSummary',
       _is0ktlrt.BorrowItem => 'BorrowItem',
       _i02oesee.BorrowStatus => 'BorrowStatus',
       _izw8z7ou.Greeting => 'Greeting',
@@ -799,6 +1056,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _idho5v64.RoomSnapshot => 'RoomSnapshot',
       _ilj1at52.RoomStatus => 'RoomStatus',
       _ia6v0hy3.RoomSummary => 'RoomSummary',
+      _itc05gxg.UserAccountCharge => 'UserAccountCharge',
       _ => null,
     };
   }
@@ -813,6 +1071,8 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
+      case _ijqg2bdm.AccountSummary():
+        return 'AccountSummary';
       case _is0ktlrt.BorrowItem():
         return 'BorrowItem';
       case _i02oesee.BorrowStatus():
@@ -845,6 +1105,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RoomStatus';
       case _ia6v0hy3.RoomSummary():
         return 'RoomSummary';
+      case _itc05gxg.UserAccountCharge():
+        return 'UserAccountCharge';
     }
     className = _iais.Protocol().getClassNameForObject(data);
     if (className != null) {
@@ -870,6 +1132,9 @@ class Protocol extends _is.DatabaseSerializationManager
     var dataClassName = data['className'];
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
+    }
+    if (dataClassName == 'AccountSummary') {
+      return deserialize<_ijqg2bdm.AccountSummary>(data['data']);
     }
     if (dataClassName == 'BorrowItem') {
       return deserialize<_is0ktlrt.BorrowItem>(data['data']);
@@ -918,6 +1183,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RoomSummary') {
       return deserialize<_ia6v0hy3.RoomSummary>(data['data']);
+    }
+    if (dataClassName == 'UserAccountCharge') {
+      return deserialize<_itc05gxg.UserAccountCharge>(data['data']);
     }
     if (dataClassName.startsWith('serverpod_auth_idp.')) {
       return _iais.Protocol().deserializeByClassName({
@@ -974,6 +1242,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return _ih83ei55.Participant.t;
       case _ieflxecy.Room:
         return _ieflxecy.Room.t;
+      case _itc05gxg.UserAccountCharge:
+        return _itc05gxg.UserAccountCharge.t;
     }
     return null;
   }

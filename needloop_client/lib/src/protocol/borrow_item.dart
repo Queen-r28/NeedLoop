@@ -16,6 +16,8 @@ import 'borrow_status.dart' as _i02oesee;
 /// Persistent record of an item lent between users with cost-based return tracking.
 ///
 /// Items costing strictly more than 5 rupees (`costRupees > 5`) require return.
+/// If unreturned past `dueAt` or marked unable to return, the exact `costRupees`
+/// is automatically appended to the friend's account charge ledger.
 abstract class BorrowItem
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   BorrowItem._({
@@ -27,14 +29,22 @@ abstract class BorrowItem
     this.borrowerEmail,
     required this.itemName,
     required this.costRupees,
+    bool? isReturnable,
+    this.nonReturnableConfirmedAt,
     required this.requiresReturn,
     _i02oesee.BorrowStatus? status,
     this.notes,
     this.roomId,
     DateTime? borrowedAt,
+    this.dueAt,
+    this.returnRequestedAt,
     this.returnedAt,
+    this.chargedAmountRupees,
+    this.chargedAt,
+    this.settledAt,
     DateTime? updatedAt,
-  }) : status = status ?? _i02oesee.BorrowStatus.borrowed,
+  }) : isReturnable = isReturnable ?? true,
+       status = status ?? _i02oesee.BorrowStatus.borrowed,
        borrowedAt = borrowedAt ?? DateTime.now(),
        updatedAt = updatedAt ?? DateTime.now();
 
@@ -47,12 +57,19 @@ abstract class BorrowItem
     String? borrowerEmail,
     required String itemName,
     required double costRupees,
+    bool? isReturnable,
+    DateTime? nonReturnableConfirmedAt,
     required bool requiresReturn,
     _i02oesee.BorrowStatus? status,
     String? notes,
     int? roomId,
     DateTime? borrowedAt,
+    DateTime? dueAt,
+    DateTime? returnRequestedAt,
     DateTime? returnedAt,
+    double? chargedAmountRupees,
+    DateTime? chargedAt,
+    DateTime? settledAt,
     DateTime? updatedAt,
   }) = _BorrowItemImpl;
 
@@ -72,6 +89,15 @@ abstract class BorrowItem
       borrowerEmail: jsonSerialization['borrowerEmail'] as String?,
       itemName: jsonSerialization['itemName'] as String,
       costRupees: (jsonSerialization['costRupees'] as num).toDouble(),
+      isReturnable: jsonSerialization['isReturnable'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['isReturnable']),
+      nonReturnableConfirmedAt:
+          jsonSerialization['nonReturnableConfirmedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['nonReturnableConfirmedAt'],
+            ),
       requiresReturn: _isc.BoolJsonExtension.fromJson(
         jsonSerialization['requiresReturn'],
       ),
@@ -87,11 +113,27 @@ abstract class BorrowItem
           : _isc.DateTimeJsonExtension.fromJson(
               jsonSerialization['borrowedAt'],
             ),
+      dueAt: jsonSerialization['dueAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['dueAt']),
+      returnRequestedAt: jsonSerialization['returnRequestedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['returnRequestedAt'],
+            ),
       returnedAt: jsonSerialization['returnedAt'] == null
           ? null
           : _isc.DateTimeJsonExtension.fromJson(
               jsonSerialization['returnedAt'],
             ),
+      chargedAmountRupees: (jsonSerialization['chargedAmountRupees'] as num?)
+          ?.toDouble(),
+      chargedAt: jsonSerialization['chargedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['chargedAt']),
+      settledAt: jsonSerialization['settledAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['settledAt']),
       updatedAt: jsonSerialization['updatedAt'] == null
           ? null
           : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['updatedAt']),
@@ -124,10 +166,16 @@ abstract class BorrowItem
   /// Cost entered by the owner in Indian Rupees (INR).
   double costRupees;
 
-  /// Computed server-side: `true` when `costRupees > 5`.
+  /// Whether the owner marked the product as returnable (`false` = non-returnable).
+  bool isReturnable;
+
+  /// UTC timestamp when the owner confirmed and approved non-returnable status.
+  DateTime? nonReturnableConfirmedAt;
+
+  /// Computed server-side: `true` when the item requires return and tracking.
   bool requiresReturn;
 
-  /// Current state: `borrowed`, `returned`, or `kept` (when cost <= 5).
+  /// Current state: `borrowed`, `returned`, `kept` (cost <= 5), or `charged`.
   _i02oesee.BorrowStatus status;
 
   /// Optional note (color, condition, or context).
@@ -139,8 +187,23 @@ abstract class BorrowItem
   /// UTC timestamp when the item was borrowed.
   DateTime borrowedAt;
 
+  /// UTC deadline after which unreturned `> ₹5` items auto-charge the friend.
+  DateTime? dueAt;
+
+  /// UTC timestamp when the owner requested the item back (starts 5h grace period).
+  DateTime? returnRequestedAt;
+
   /// UTC timestamp when the owner marked the item returned.
   DateTime? returnedAt;
+
+  /// Exact cost automatically charged to the friend's account (equals `costRupees`).
+  double? chargedAmountRupees;
+
+  /// UTC timestamp when the charge was automatically appended.
+  DateTime? chargedAt;
+
+  /// UTC timestamp when the owner marked the charged balance settled/paid.
+  DateTime? settledAt;
 
   /// UTC timestamp of the latest update.
   DateTime updatedAt;
@@ -157,12 +220,19 @@ abstract class BorrowItem
     String? borrowerEmail,
     String? itemName,
     double? costRupees,
+    bool? isReturnable,
+    DateTime? nonReturnableConfirmedAt = const _isc.$UndefinedDateTime(),
     bool? requiresReturn,
     _i02oesee.BorrowStatus? status,
     String? notes,
     int? roomId,
     DateTime? borrowedAt,
+    DateTime? dueAt = const _isc.$UndefinedDateTime(),
+    DateTime? returnRequestedAt = const _isc.$UndefinedDateTime(),
     DateTime? returnedAt = const _isc.$UndefinedDateTime(),
+    double? chargedAmountRupees,
+    DateTime? chargedAt = const _isc.$UndefinedDateTime(),
+    DateTime? settledAt = const _isc.$UndefinedDateTime(),
     DateTime? updatedAt,
   });
   @override
@@ -177,12 +247,22 @@ abstract class BorrowItem
       if (borrowerEmail != null) 'borrowerEmail': borrowerEmail,
       'itemName': itemName,
       'costRupees': costRupees,
+      'isReturnable': isReturnable,
+      if (nonReturnableConfirmedAt != null)
+        'nonReturnableConfirmedAt': nonReturnableConfirmedAt?.toJson(),
       'requiresReturn': requiresReturn,
       'status': status.toJson(),
       if (notes != null) 'notes': notes,
       if (roomId != null) 'roomId': roomId,
       'borrowedAt': borrowedAt.toJson(),
+      if (dueAt != null) 'dueAt': dueAt?.toJson(),
+      if (returnRequestedAt != null)
+        'returnRequestedAt': returnRequestedAt?.toJson(),
       if (returnedAt != null) 'returnedAt': returnedAt?.toJson(),
+      if (chargedAmountRupees != null)
+        'chargedAmountRupees': chargedAmountRupees,
+      if (chargedAt != null) 'chargedAt': chargedAt?.toJson(),
+      if (settledAt != null) 'settledAt': settledAt?.toJson(),
       'updatedAt': updatedAt.toJson(),
     };
   }
@@ -199,12 +279,22 @@ abstract class BorrowItem
       if (borrowerEmail != null) 'borrowerEmail': borrowerEmail,
       'itemName': itemName,
       'costRupees': costRupees,
+      'isReturnable': isReturnable,
+      if (nonReturnableConfirmedAt != null)
+        'nonReturnableConfirmedAt': nonReturnableConfirmedAt?.toJson(),
       'requiresReturn': requiresReturn,
       'status': status.toJson(),
       if (notes != null) 'notes': notes,
       if (roomId != null) 'roomId': roomId,
       'borrowedAt': borrowedAt.toJson(),
+      if (dueAt != null) 'dueAt': dueAt?.toJson(),
+      if (returnRequestedAt != null)
+        'returnRequestedAt': returnRequestedAt?.toJson(),
       if (returnedAt != null) 'returnedAt': returnedAt?.toJson(),
+      if (chargedAmountRupees != null)
+        'chargedAmountRupees': chargedAmountRupees,
+      if (chargedAt != null) 'chargedAt': chargedAt?.toJson(),
+      if (settledAt != null) 'settledAt': settledAt?.toJson(),
       'updatedAt': updatedAt.toJson(),
     };
   }
@@ -227,12 +317,19 @@ class _BorrowItemImpl extends BorrowItem {
     String? borrowerEmail,
     required String itemName,
     required double costRupees,
+    bool? isReturnable,
+    DateTime? nonReturnableConfirmedAt,
     required bool requiresReturn,
     _i02oesee.BorrowStatus? status,
     String? notes,
     int? roomId,
     DateTime? borrowedAt,
+    DateTime? dueAt,
+    DateTime? returnRequestedAt,
     DateTime? returnedAt,
+    double? chargedAmountRupees,
+    DateTime? chargedAt,
+    DateTime? settledAt,
     DateTime? updatedAt,
   }) : super._(
          id: id,
@@ -243,12 +340,19 @@ class _BorrowItemImpl extends BorrowItem {
          borrowerEmail: borrowerEmail,
          itemName: itemName,
          costRupees: costRupees,
+         isReturnable: isReturnable,
+         nonReturnableConfirmedAt: nonReturnableConfirmedAt,
          requiresReturn: requiresReturn,
          status: status,
          notes: notes,
          roomId: roomId,
          borrowedAt: borrowedAt,
+         dueAt: dueAt,
+         returnRequestedAt: returnRequestedAt,
          returnedAt: returnedAt,
+         chargedAmountRupees: chargedAmountRupees,
+         chargedAt: chargedAt,
+         settledAt: settledAt,
          updatedAt: updatedAt,
        );
 
@@ -265,12 +369,19 @@ class _BorrowItemImpl extends BorrowItem {
     Object? borrowerEmail = _Undefined,
     String? itemName,
     double? costRupees,
+    bool? isReturnable,
+    DateTime? nonReturnableConfirmedAt = const _isc.$UndefinedDateTime(),
     bool? requiresReturn,
     _i02oesee.BorrowStatus? status,
     Object? notes = _Undefined,
     Object? roomId = _Undefined,
     DateTime? borrowedAt,
+    DateTime? dueAt = const _isc.$UndefinedDateTime(),
+    DateTime? returnRequestedAt = const _isc.$UndefinedDateTime(),
     DateTime? returnedAt = const _isc.$UndefinedDateTime(),
+    Object? chargedAmountRupees = _Undefined,
+    DateTime? chargedAt = const _isc.$UndefinedDateTime(),
+    DateTime? settledAt = const _isc.$UndefinedDateTime(),
     DateTime? updatedAt,
   }) {
     return BorrowItem(
@@ -286,14 +397,32 @@ class _BorrowItemImpl extends BorrowItem {
           : this.borrowerEmail,
       itemName: itemName ?? this.itemName,
       costRupees: costRupees ?? this.costRupees,
+      isReturnable: isReturnable ?? this.isReturnable,
+      nonReturnableConfirmedAt:
+          nonReturnableConfirmedAt is _isc.UndefinedSentinel
+          ? this.nonReturnableConfirmedAt
+          : nonReturnableConfirmedAt,
       requiresReturn: requiresReturn ?? this.requiresReturn,
       status: status ?? this.status,
       notes: notes is String? ? notes : this.notes,
       roomId: roomId is int? ? roomId : this.roomId,
       borrowedAt: borrowedAt ?? this.borrowedAt,
+      dueAt: dueAt is _isc.UndefinedSentinel ? this.dueAt : dueAt,
+      returnRequestedAt: returnRequestedAt is _isc.UndefinedSentinel
+          ? this.returnRequestedAt
+          : returnRequestedAt,
       returnedAt: returnedAt is _isc.UndefinedSentinel
           ? this.returnedAt
           : returnedAt,
+      chargedAmountRupees: chargedAmountRupees is double?
+          ? chargedAmountRupees
+          : this.chargedAmountRupees,
+      chargedAt: chargedAt is _isc.UndefinedSentinel
+          ? this.chargedAt
+          : chargedAt,
+      settledAt: settledAt is _isc.UndefinedSentinel
+          ? this.settledAt
+          : settledAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }

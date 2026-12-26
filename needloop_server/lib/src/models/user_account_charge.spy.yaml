@@ -1,0 +1,41 @@
+### Immutable charge entry automatically appended to a friend's account when an
+### item costing above ₹5 is not returned.
+###
+### `amountRupees` always equals the exact `costRupees` entered by the owner.
+class: UserAccountCharge
+table: user_account_charge
+fields:
+  ### Linked borrow record (unique so an item can never be double-charged).
+  borrowItemId: int, relation(parent=borrow_item, onDelete=Cascade)
+  ### Friend's authenticated user ID if matched.
+  debtorUserId: UuidValue?
+  ### Friend's lowercase email for automatic linking on sign-in.
+  debtorEmail: String?
+  ### Friend's display name snapshot.
+  debtorName: String
+  ### Product owner's authenticated user ID.
+  ownerUserId: UuidValue
+  ### Product owner's display name snapshot.
+  ownerName: String
+  ### Exact item name charged.
+  itemName: String
+  ### Exact product cost in INR (never random).
+  amountRupees: double
+  ### Explanation recorded when charged (overdue or unable to return).
+  reason: String
+  ### Whether the owner has confirmed payment/settlement of this charge.
+  isSettled: bool, default=false
+  ### UTC timestamp when the charge was automatically added.
+  createdAt: DateTime, default=now
+  ### UTC timestamp when marked settled/paid.
+  settledAt: DateTime?
+indexes:
+  charge_borrow_item_unique_idx:
+    fields: borrowItemId
+    unique: true
+  charge_debtor_user_idx:
+    fields: debtorUserId
+  charge_debtor_email_idx:
+    fields: debtorEmail
+  charge_owner_user_idx:
+    fields: ownerUserId

@@ -16,7 +16,8 @@ import 'package:serverpod_client/serverpod_client.dart' as _isc;
 enum BorrowStatus implements _isc.SerializableModel {
   borrowed,
   returned,
-  kept;
+  kept,
+  charged;
 
   static BorrowStatus fromJson(String name) {
     switch (name) {
@@ -26,6 +27,8 @@ enum BorrowStatus implements _isc.SerializableModel {
         return BorrowStatus.returned;
       case 'kept':
         return BorrowStatus.kept;
+      case 'charged':
+        return BorrowStatus.charged;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "BorrowStatus"',

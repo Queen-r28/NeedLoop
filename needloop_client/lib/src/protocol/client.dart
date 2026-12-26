@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
+import 'package:needloop_client/src/protocol/account_summary.dart' as _ii2wa9mv;
 import 'package:needloop_client/src/protocol/borrow_item.dart' as _ifix4yil;
 import 'package:needloop_client/src/protocol/greetings/greeting.dart'
     as _im0kpjw2;
@@ -24,6 +25,8 @@ import 'package:needloop_client/src/protocol/join_result.dart' as _ihxivnrz;
 import 'package:needloop_client/src/protocol/room.dart' as _i2y0baga;
 import 'package:needloop_client/src/protocol/room_event.dart' as _i6j4lgjh;
 import 'package:needloop_client/src/protocol/room_summary.dart' as _i3ula12g;
+import 'package:needloop_client/src/protocol/user_account_charge.dart'
+    as _iujb5aa3;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -362,11 +365,16 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
-/// Tracks items lent between friends with cost-based return rules.
+/// Tracks items lent between friends with cost-based return rules and automatic
+/// account charging.
 ///
-/// Requires authentication so all borrow/return activity is securely tied to
-/// user accounts and persisted in PostgreSQL. Items costing strictly above
-/// ₹5 (`costRupees > 5`) are flagged as requiring return.
+/// Requires authentication so all borrow/return activity and due balances are
+/// securely tied to user accounts and persisted in PostgreSQL.
+/// - Items costing strictly above ₹5 (`costRupees > 5`) require return.
+/// - If unreturned past `dueAt` or marked unable to return, the **exact**
+///   `costRupees` is automatically appended to the friend's account charge
+///   ledger (never a random amount, and protected against double-charging by a
+///   row lock + unique database index).
 /// {@category Endpoint}
 class EndpointBorrow extends _isc.EndpointRef {
   EndpointBorrow(_isc.EndpointCaller caller) : super(caller);
@@ -374,7 +382,14 @@ class EndpointBorrow extends _isc.EndpointRef {
   @override
   String get name => 'borrow';
 
-  /// Records a borrowed item for the signed-in owner and enforces the ₹5 rule.
+  /// Records a borrowed item for the signed-in owner.
+  ///
+  /// - If [isReturnable] is omitted, defaults to `costRupees > 5`.
+  /// - If explicitly marked non-returnable (`isReturnable == false`),
+  ///   [nonReturnableConfirmed] must be `true` so approval is validated on the
+  ///   server; no time limit or payment request is activated.
+  /// - If returnable (`true`), the time limit (`returnWindowHours` /
+  ///   `returnWindowDays`) and 5-hour return-request payment flow are activated.
   _ida.Future<_ifix4yil.BorrowItem> recordBorrow({
     required String itemName,
     required String borrowerName,
@@ -382,6 +397,10 @@ class EndpointBorrow extends _isc.EndpointRef {
     required double costRupees,
     String? notes,
     int? roomId,
+    required int returnWindowDays,
+    int? returnWindowHours,
+    bool? isReturnable,
+    required bool nonReturnableConfirmed,
   }) => caller.callServerEndpoint<_ifix4yil.BorrowItem>(
     'borrow',
     'recordBorrow',
@@ -392,6 +411,10 @@ class EndpointBorrow extends _isc.EndpointRef {
       'costRupees': costRupees,
       'notes': notes,
       'roomId': roomId,
+      'returnWindowDays': returnWindowDays,
+      'returnWindowHours': returnWindowHours,
+      'isReturnable': isReturnable,
+      'nonReturnableConfirmed': nonReturnableConfirmed,
     },
   );
 
@@ -403,7 +426,55 @@ class EndpointBorrow extends _isc.EndpointRef {
         {'borrowItemId': borrowItemId},
       );
 
-  /// Lists all borrow activity involving the signed-in user (as owner or friend).
+  /// Owner requests the borrowed `> ₹5` item back, starting the 5-hour grace
+  /// period before payment/charging activates.
+  _ida.Future<_ifix4yil.BorrowItem> requestReturn({
+    required int borrowItemId,
+  }) => caller.callServerEndpoint<_ifix4yil.BorrowItem>(
+    'borrow',
+    'requestReturn',
+    {'borrowItemId': borrowItemId},
+  );
+
+  /// Marks an unreturned `> ₹5` item as unable to return and automatically
+  /// appends the **exact product cost** (`costRupees`) to the friend's account.
+  ///
+  /// Enforces the activation rule: payment activates ONLY when at least 5 hours
+  /// have passed since [requestReturn] OR the item's return time limit (`dueAt`)
+  /// has expired.
+  _ida.Future<_iujb5aa3.UserAccountCharge> chargeUnreturnedItem({
+    required int borrowItemId,
+    String? reason,
+  }) => caller.callServerEndpoint<_iujb5aa3.UserAccountCharge>(
+    'borrow',
+    'chargeUnreturnedItem',
+    {
+      'borrowItemId': borrowItemId,
+      'reason': reason,
+    },
+  );
+
+  /// Owner confirms the friend has paid/settled an automatically charged item.
+  _ida.Future<_iujb5aa3.UserAccountCharge> markChargeSettled({
+    required int borrowItemId,
+  }) => caller.callServerEndpoint<_iujb5aa3.UserAccountCharge>(
+    'borrow',
+    'markChargeSettled',
+    {'borrowItemId': borrowItemId},
+  );
+
+  /// Automatically sweeps any overdue unreturned `> ₹5` items involving the
+  /// signed-in user, appends their exact cost to the friend's account, and
+  /// returns the list of newly created charges.
+  _ida.Future<List<_iujb5aa3.UserAccountCharge>> processOverdueCharges() =>
+      caller.callServerEndpoint<List<_iujb5aa3.UserAccountCharge>>(
+        'borrow',
+        'processOverdueCharges',
+        {},
+      );
+
+  /// Lists all borrow activity involving the signed-in user after automatically
+  /// linking email-matched records and charging any overdue `> ₹5` items.
   _ida.Future<List<_ifix4yil.BorrowItem>> listMyActivity() =>
       caller.callServerEndpoint<List<_ifix4yil.BorrowItem>>(
         'borrow',
@@ -411,7 +482,18 @@ class EndpointBorrow extends _isc.EndpointRef {
         {},
       );
 
-  /// Deletes a borrow record owned by the signed-in user.
+  /// Returns the caller's live account due balance and itemized charge ledger.
+  ///
+  /// Automatically processes any overdue unreturned `> ₹5` items first so the
+  /// account balance is always up to date.
+  _ida.Future<_ii2wa9mv.AccountSummary> getAccountSummary() =>
+      caller.callServerEndpoint<_ii2wa9mv.AccountSummary>(
+        'borrow',
+        'getAccountSummary',
+        {},
+      );
+
+  /// Deletes a borrow record owned by the signed-in user (cascades any charge).
   _ida.Future<bool> deleteRecord({required int borrowItemId}) =>
       caller.callServerEndpoint<bool>(
         'borrow',

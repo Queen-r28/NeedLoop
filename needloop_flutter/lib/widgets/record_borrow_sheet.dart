@@ -44,8 +44,9 @@ Future<BorrowItem?> showRecordBorrowModal(
 
 /// Modal form where a product owner records a borrowed item and its cost (₹).
 ///
-/// Displays a live rule preview: items costing strictly above ₹5 require return;
-/// items costing ₹5 or less are saved as "no return required".
+/// Displays a live rule preview: items costing strictly above ₹5 require return
+/// and automatically charge the exact product cost to the friend's account if
+/// unreturned past the deadline or marked unable to return.
 class RecordBorrowSheet extends ConsumerStatefulWidget {
   const RecordBorrowSheet({
     super.key,
@@ -68,6 +69,10 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
   final _emailController = TextEditingController();
   final _costController = TextEditingController();
   final _notesController = TextEditingController();
+  int _returnWindowHours = 24;
+  bool _isReturnable = true;
+  bool _returnableManuallySet = false;
+  bool _nonReturnableConfirmed = false;
   String? _localError;
 
   @override
@@ -127,6 +132,14 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
       return;
     }
 
+    if (!_isReturnable && !_nonReturnableConfirmed) {
+      setState(
+        () => _localError =
+            'Please check the confirmation box to approve this non-returnable product.',
+      );
+      return;
+    }
+
     setState(() => _localError = null);
 
     final created = await ref
@@ -138,6 +151,9 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
           costRupees: cost,
           notes: _notesController.text.trim(),
           roomId: widget.roomId,
+          returnWindowHours: _returnWindowHours,
+          isReturnable: _isReturnable,
+          nonReturnableConfirmed: _nonReturnableConfirmed,
         );
 
     if (created != null && mounted) {
@@ -154,6 +170,7 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
         (actionState.hasError ? actionState.error.toString() : null);
 
     final cost = _parsedCost;
+    final showReturnFlow = _isReturnable;
     final bottomInset = widget.isDialog
         ? 0.0
         : MediaQuery.viewInsetsOf(context).bottom;
@@ -195,11 +212,11 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'OWNER ENTRY · ₹5 RULE',
+                                'OWNER ENTRY · AUTO-CHARGE > ₹5',
                                 style: Theme.of(context).textTheme.labelLarge
                                     ?.copyWith(
                                       fontSize: 10.5,
-                                      letterSpacing: 1.2,
+                                      letterSpacing: 1.15,
                                       color: NeedloopColors.signal,
                                     ),
                               ),
@@ -299,7 +316,17 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
                                 ],
                                 onChanged: (_) {
                                   _clearErrors();
-                                  setState(() {});
+                                  final parsed = _parsedCost;
+                                  setState(() {
+                                    if (!_returnableManuallySet &&
+                                        parsed != null) {
+                                      _isReturnable =
+                                          parsed > borrowReturnThresholdRupees;
+                                      if (_isReturnable) {
+                                        _nonReturnableConfirmed = false;
+                                      }
+                                    }
+                                  });
                                 },
                                 textInputAction: TextInputAction.next,
                                 style: tabularStyle(
@@ -320,10 +347,64 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    _CostRulePreviewBanner(cost: cost),
+                    Text(
+                      'Is this product returnable?',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 7),
+                    _ReturnableToggle(
+                      isReturnable: _isReturnable,
+                      enabled: !isLoading,
+                      onChanged: (value) {
+                        _clearErrors();
+                        setState(() {
+                          _returnableManuallySet = true;
+                          _isReturnable = value;
+                          if (value) _nonReturnableConfirmed = false;
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _CostRulePreviewBanner(
+                      cost: cost,
+                      isReturnable: _isReturnable,
+                      returnWindowHours: _returnWindowHours,
+                    ),
+                    if (showReturnFlow) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        'Return time limit',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 7),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final hours in const [1, 5, 12, 24, 72, 168])
+                            _WindowChip(
+                              label: formatReturnWindowLabel(hours),
+                              selected: _returnWindowHours == hours,
+                              enabled: !isLoading,
+                              onTap: () =>
+                                  setState(() => _returnWindowHours = hours),
+                            ),
+                        ],
+                      ),
+                    ] else ...[
+                      const SizedBox(height: 12),
+                      _NonReturnableConfirmationBox(
+                        confirmed: _nonReturnableConfirmed,
+                        enabled: !isLoading,
+                        onChanged: (value) {
+                          _clearErrors();
+                          setState(() => _nonReturnableConfirmed = value);
+                        },
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     Text(
-                      "Friend's email (optional)",
+                      "Friend's email (links charge to their account)",
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 6),
@@ -334,7 +415,7 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
                       onChanged: (_) => _clearErrors(),
                       textInputAction: TextInputAction.next,
                       decoration: const InputDecoration(
-                        hintText: 'Shows this record in their saved activity',
+                        hintText: 'Automatically adds exact cost if unreturned',
                         prefixIcon: Icon(Icons.alternate_email_rounded),
                       ),
                     ),
@@ -363,12 +444,17 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
                     ],
                     const SizedBox(height: 18),
                     SignalButton(
-                      label: 'Save borrow record',
-                      icon: Icons.bookmark_add_outlined,
-                      backgroundColor:
-                          (cost != null && cost > borrowReturnThresholdRupees)
+                      label: _isReturnable
+                          ? 'Save returnable record'
+                          : 'Approve non-returnable record',
+                      icon: _isReturnable
+                          ? Icons.bookmark_add_outlined
+                          : Icons.verified_outlined,
+                      backgroundColor: _isReturnable
                           ? NeedloopColors.signal
-                          : NeedloopColors.ink,
+                          : (_nonReturnableConfirmed
+                                ? NeedloopColors.live
+                                : NeedloopColors.ink),
                       isLoading: isLoading,
                       onPressed: _submit,
                     ),
@@ -383,33 +469,289 @@ class _RecordBorrowSheetState extends ConsumerState<RecordBorrowSheet> {
   }
 }
 
-class _CostRulePreviewBanner extends StatelessWidget {
-  const _CostRulePreviewBanner({required this.cost});
+class _WindowChip extends StatelessWidget {
+  const _WindowChip({
+    required this.label,
+    required this.selected,
+    required this.enabled,
+    required this.onTap,
+  });
 
-  final double? cost;
+  final String label;
+  final bool selected;
+  final bool enabled;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    if (cost == null) {
-      return Container(
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? NeedloopColors.ink : NeedloopColors.canvas,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: NeedloopColors.ink, width: 1.4),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: selected ? NeedloopColors.surface : NeedloopColors.ink,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ReturnableToggle extends StatelessWidget {
+  const _ReturnableToggle({
+    required this.isReturnable,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final bool isReturnable;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: NeedloopColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: NeedloopColors.ink, width: 1.6),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _ToggleSegment(
+              label: 'Returnable',
+              icon: Icons.assignment_return_outlined,
+              selected: isReturnable,
+              enabled: enabled,
+              activeColor: NeedloopColors.signalSoft,
+              onTap: () => onChanged(true),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _ToggleSegment(
+              label: 'Non-returnable',
+              icon: Icons.check_circle_outline_rounded,
+              selected: !isReturnable,
+              enabled: enabled,
+              activeColor: NeedloopColors.liveSoft,
+              onTap: () => onChanged(false),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ToggleSegment extends StatelessWidget {
+  const _ToggleSegment({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.enabled,
+    required this.activeColor,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final bool enabled;
+  final Color activeColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      child: GestureDetector(
+        onTap: enabled ? onTap : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 8),
+          decoration: BoxDecoration(
+            color: selected ? activeColor : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            border: selected
+                ? Border.all(color: NeedloopColors.ink, width: 1.4)
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 15,
+                color: selected ? NeedloopColors.ink : NeedloopColors.inkMuted,
+              ),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected
+                        ? NeedloopColors.ink
+                        : NeedloopColors.inkMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NonReturnableConfirmationBox extends StatelessWidget {
+  const _NonReturnableConfirmationBox({
+    required this.confirmed,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final bool confirmed;
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      child: GestureDetector(
+        onTap: enabled ? () => onChanged(!confirmed) : null,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.fromLTRB(6, 8, 12, 8),
+          decoration: BoxDecoration(
+            color: confirmed ? NeedloopColors.liveSoft : NeedloopColors.canvas,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: confirmed ? NeedloopColors.live : NeedloopColors.ink,
+              width: confirmed ? 1.9 : 1.5,
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Checkbox(
+                value: confirmed,
+                activeColor: NeedloopColors.live,
+                onChanged: enabled ? (v) => onChanged(v == true) : null,
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Confirm & approve non-returnable',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    Text(
+                      'I approve that this product does not need to be returned. No time limit or payment request will be activated.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _CostRulePreviewBanner extends StatelessWidget {
+  const _CostRulePreviewBanner({
+    required this.cost,
+    required this.isReturnable,
+    required this.returnWindowHours,
+  });
+
+  final double? cost;
+  final bool isReturnable;
+  final int returnWindowHours;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!isReturnable) {
+      return AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
-          color: NeedloopColors.canvas,
+          color: NeedloopColors.liveSoft,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: NeedloopColors.borderSubtle, width: 1.4),
+          border: Border.all(color: NeedloopColors.live, width: 1.5),
         ),
         child: Row(
           children: [
             const Icon(
-              Icons.rule_rounded,
-              size: 18,
-              color: NeedloopColors.inkMuted,
+              Icons.check_circle_outline_rounded,
+              size: 19,
+              color: NeedloopColors.live,
             ),
             const SizedBox(width: 9),
             Expanded(
               child: Text(
-                'Enter the cost: items above ₹5 must be returned by your friend.',
+                'Non-returnable — confirm below to approve. No return time limit or payment request will activate.',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: NeedloopColors.ink,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (cost == null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
+        decoration: BoxDecoration(
+          color: NeedloopColors.signalSoft,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: NeedloopColors.signal, width: 1.4),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.assignment_return_outlined,
+              size: 18,
+              color: NeedloopColors.signal,
+            ),
+            const SizedBox(width: 9),
+            Expanded(
+              child: Text(
+                'Returnable — time limit and money request are active. Enter the exact cost in ₹.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: NeedloopColors.ink,
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                 ),
@@ -420,27 +762,25 @@ class _CostRulePreviewBanner extends StatelessWidget {
       );
     }
 
-    final mustReturn = cost! > borrowReturnThresholdRupees;
-    final bg = mustReturn ? NeedloopColors.signalSoft : NeedloopColors.liveSoft;
-    final fg = mustReturn ? NeedloopColors.signal : NeedloopColors.live;
-    final icon = mustReturn
-        ? Icons.assignment_return_outlined
-        : Icons.check_circle_outline_rounded;
-    final text = mustReturn
-        ? 'Return required — ${formatRupees(cost!)} is above ₹5. Your friend must return this product.'
-        : 'No return required — ${formatRupees(cost!)} is ₹5 or less.';
+    final windowLabel = formatReturnWindowLabel(returnWindowHours);
+    final text =
+        'Return required — payment (${formatRupees(cost!)}) activates only 5 hours after you request return OR after the $windowLabel time limit passes.';
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
       decoration: BoxDecoration(
-        color: bg,
+        color: NeedloopColors.signalSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: fg, width: 1.5),
+        border: Border.all(color: NeedloopColors.signal, width: 1.5),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 19, color: fg),
+          const Icon(
+            Icons.assignment_return_outlined,
+            size: 19,
+            color: NeedloopColors.signal,
+          ),
           const SizedBox(width: 9),
           Expanded(
             child: Text(

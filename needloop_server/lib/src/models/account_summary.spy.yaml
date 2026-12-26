@@ -1,0 +1,11 @@
+### Aggregated account balance and charge history for the signed-in user.
+class: AccountSummary
+fields:
+  ### Total unsettled INR charges on the caller's own account (owed to friends).
+  totalDueToPayRupees: double
+  ### Total unsettled INR charges owed to the caller by friends.
+  totalOwedToMeRupees: double
+  ### Count of active unreturned items above ₹5 not yet charged.
+  pendingReturnCount: int
+  ### Itemized charge ledger entries involving the caller.
+  charges: List<UserAccountCharge>

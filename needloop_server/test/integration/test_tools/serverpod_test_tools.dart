@@ -13,6 +13,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'dart:io' as _idi;
+import 'package:needloop_server/src/generated/account_summary.dart'
+    as _iognrlpx;
 import 'package:needloop_server/src/generated/borrow_item.dart' as _icd69t2l;
 import 'package:needloop_server/src/generated/greetings/greeting.dart'
     as _i7fgm79r;
@@ -25,6 +27,8 @@ import 'package:needloop_server/src/generated/join_result.dart' as _inqfpmy6;
 import 'package:needloop_server/src/generated/room.dart' as _ikc2351j;
 import 'package:needloop_server/src/generated/room_event.dart' as _ip7dmmre;
 import 'package:needloop_server/src/generated/room_summary.dart' as _idn6tise;
+import 'package:needloop_server/src/generated/user_account_charge.dart'
+    as _i7e9wd3w;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -679,6 +683,10 @@ class _BorrowEndpoint {
     required double costRupees,
     String? notes,
     int? roomId,
+    required int returnWindowDays,
+    int? returnWindowHours,
+    bool? isReturnable,
+    required bool nonReturnableConfirmed,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -698,6 +706,10 @@ class _BorrowEndpoint {
             'costRupees': costRupees,
             'notes': notes,
             'roomId': roomId,
+            'returnWindowDays': returnWindowDays,
+            'returnWindowHours': returnWindowHours,
+            'isReturnable': isReturnable,
+            'nonReturnableConfirmed': nonReturnableConfirmed,
           }),
           serializationManager: _serializationManager,
         );
@@ -745,6 +757,133 @@ class _BorrowEndpoint {
     });
   }
 
+  _ida.Future<_icd69t2l.BorrowItem> requestReturn(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int borrowItemId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'borrow',
+            method: 'requestReturn',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'borrow',
+          methodName: 'requestReturn',
+          parameters: _ist.testObjectToJson({'borrowItemId': borrowItemId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_icd69t2l.BorrowItem>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i7e9wd3w.UserAccountCharge> chargeUnreturnedItem(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int borrowItemId,
+    String? reason,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'borrow',
+            method: 'chargeUnreturnedItem',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'borrow',
+          methodName: 'chargeUnreturnedItem',
+          parameters: _ist.testObjectToJson({
+            'borrowItemId': borrowItemId,
+            'reason': reason,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i7e9wd3w.UserAccountCharge>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i7e9wd3w.UserAccountCharge> markChargeSettled(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required int borrowItemId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'borrow',
+            method: 'markChargeSettled',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'borrow',
+          methodName: 'markChargeSettled',
+          parameters: _ist.testObjectToJson({'borrowItemId': borrowItemId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i7e9wd3w.UserAccountCharge>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<List<_i7e9wd3w.UserAccountCharge>> processOverdueCharges(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'borrow',
+            method: 'processOverdueCharges',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'borrow',
+          methodName: 'processOverdueCharges',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<List<_i7e9wd3w.UserAccountCharge>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
   _ida.Future<List<_icd69t2l.BorrowItem>> listMyActivity(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
@@ -768,6 +907,36 @@ class _BorrowEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<List<_icd69t2l.BorrowItem>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iognrlpx.AccountSummary> getAccountSummary(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'borrow',
+            method: 'getAccountSummary',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'borrow',
+          methodName: 'getAccountSummary',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iognrlpx.AccountSummary>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
